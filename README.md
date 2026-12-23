@@ -10,3 +10,6 @@
 - `npm run deploy`: het contactformulier publiceren
 
 Het formulier mailt via Cloudflare Email Service naar het adres in het secret `CONTACT_MAIL`. Dat adres moet in Cloudflare bevestigd zijn als bestemmingsadres, en `formulier.jokken.be` moet er als afzenderdomein ingesteld zijn.
+
+## Talen
+Nederlands staat in `docs/`, Engels in `docs/en/`. Pas teksten altijd in beide aan; `npm test` controleert of de opbouw gelijk blijft. De meldingen van het formulier staan in beide talen in `docs/site.js` en `src/worker.js`.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
 
 const goed = { naam: 'An Peeters', email: 'an@example.com', onderwerp: 'Softwaretesting', bericht: 'Hallo' };
-async function stuur(data, { faalt, limiet = true, headers = {}, method = 'POST', adres = 'info@example.com' } = {}) {
+async function stuur(data, { faalt, limiet = true, headers = {}, method = 'POST', adres = 'info@example.com', taal = '' } = {}) {
   const mails = [];
   const env = {
     AFZENDER_DOMEIN: 'formulier.jokken.be', CONTACT_MAIL: adres,
@@ -13,7 +13,7 @@ async function stuur(data, { faalt, limiet = true, headers = {}, method = 'POST'
   const form = data instanceof URLSearchParams;
   const body = method === 'POST' ? (form ? data : JSON.stringify(data)) : undefined;
   const h = { origin: 'https://qualiphi.be', ...(form ? {} : { 'content-type': 'application/json' }), ...headers };
-  const res = await worker.fetch(new Request('https://formulier.jokken.be/contact', { method, body, headers: h }), env);
+  const res = await worker.fetch(new Request('https://formulier.jokken.be/contact' + (taal && '?taal=' + taal), { method, body, headers: h }), env);
   return { res, mails };
 }
 test('geldig bericht wordt gemaild met antwoordadres', async () => {
@@ -54,4 +54,13 @@ test('mislukte mail geeft het adres als alternatief', async () => {
 test('onderwerp audit komt in de mail', async () => {
   const { mails } = await stuur({ ...goed, onderwerp: 'Audit van het testproces' });
   assert.match(mails[0].subject, /^Audit van het testproces/);
+});
+
+test('Engels formulier: Engelse antwoorden, mail vermeldt de taal', async () => {
+  const fout = await stuur({ ...goed, naam: '' }, { taal: 'en' });
+  assert.deepEqual(await fout.res.json(), { fout: 'Please enter your name.', veld: 'naam' });
+  const { res, mails } = await stuur(new URLSearchParams(goed), { taal: 'en' });
+  const html = await res.text();
+  assert.match(html, /Thank you/); assert.match(html, /qualiphi\.be\/en\//);
+  assert.match(mails[0].text, /Taal: Engels/);
 });
