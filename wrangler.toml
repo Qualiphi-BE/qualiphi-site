@@ -1,0 +1,28 @@
+# Alleen het contactformulier. De website zelf (map docs/) staat op GitHub Pages.
+# Dit bestand raakt uitsluitend formulier.jokken.be, nooit het domein qualiphi.be.
+name = "qualiphi-formulier"
+main = "src/worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "formulier.jokken.be", custom_domain = true }]
+
+# Domein waarvan de formuliermails vertrekken; moet in Cloudflare Email Sending staan.
+[vars]
+AFZENDER_DOMEIN = "formulier.jokken.be"
+
+# CONTACT_MAIL (het adres dat de berichten ontvangt) staat NIET in dit bestand.
+# Instellen: Worker > Settings > Variables and Secrets > Add > Secret, naam CONTACT_MAIL.
+
+[[send_email]]
+name = "EMAIL"
+
+[[ratelimits]]
+name = "LIMIET"
+namespace_id = "7401"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[observability]
+enabled = true
