@@ -43,9 +43,13 @@ test('browser op qualiphi.be krijgt toestemming, andere sites niet', async () =>
   assert.equal(ja.status, 204); assert.equal(ja.headers.get('access-control-allow-origin'), 'https://qualiphi.be');
   assert.equal(nee.status, 403); assert.equal(nee.headers.get('access-control-allow-origin'), null);
 });
-test('adres wordt doorgegeven', async () => {
-  const res = await worker.fetch(new Request('https://formulier.jokken.be/adres', { headers: { origin: 'https://www.qualiphi.be' } }), { CONTACT_MAIL: 'info@example.com' });
-  assert.deepEqual(await res.json(), { mail: 'info@example.com' });
+test('foutmelding noemt het veld', async () => {
+  const { res } = await stuur({ ...goed, email: 'an@bedrijf' });
+  assert.equal((await res.json()).veld, 'email');
+});
+test('mislukte mail geeft het adres als alternatief', async () => {
+  const { res } = await stuur(goed, { faalt: true });
+  assert.match((await res.json()).fout, /info@example\.com/);
 });
 test('onderwerp audit komt in de mail', async () => {
   const { mails } = await stuur({ ...goed, onderwerp: 'Audit van het testproces' });

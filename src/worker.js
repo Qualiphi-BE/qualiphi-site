@@ -10,7 +10,6 @@ export default {
     const bekend = HERKOMST.includes(origin);
     let res;
     if (request.method === 'OPTIONS') res = new Response(null, { status: bekend ? 204 : 403 });
-    else if (pad === '/adres' && request.method === 'GET') res = Response.json({ mail: env.CONTACT_MAIL || '' });
     else if (pad !== '/contact') res = Response.redirect('https://qualiphi.be/', 302);
     else if (request.method !== 'POST') res = new Response('Alleen POST', { status: 405, headers: { allow: 'POST' } });
     else res = await contact(request, env, bekend);
@@ -21,7 +20,7 @@ export default {
     uit.headers.set('x-robots-tag', 'noindex');
     if (bekend) {
       uit.headers.set('access-control-allow-origin', origin);
-      uit.headers.set('access-control-allow-methods', 'GET, POST');
+      uit.headers.set('access-control-allow-methods', 'POST');
       uit.headers.set('access-control-allow-headers', 'content-type');
       uit.headers.set('access-control-max-age', '86400');
     }
@@ -31,9 +30,9 @@ export default {
 
 async function contact(request, env, bekend) {
   const isJson = (request.headers.get('content-type') || '').includes('application/json');
-  const antwoord = (code, tekst) => isJson
-    ? Response.json(code === 200 ? { ok: true } : { fout: tekst }, { status: code })
-    : new Response(`<!doctype html><html lang="nl-BE"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Contact | Qualiphi</title><style>body{margin:0;padding:10vh 6vw;background:#00394a;color:#fdf3d3;font:18px/1.6 system-ui,sans-serif}h1{font-family:Georgia,serif;font-weight:500}a{color:inherit}</style><h1>${code === 200 ? 'Bedankt' : 'Niet verstuurd'}</h1><p>${tekst}</p><p><a href="https://qualiphi.be/">Terug naar qualiphi.be</a></p></html>`,
+  const antwoord = (code, tekst, veld) => isJson
+    ? Response.json(code === 200 ? { ok: true } : { fout: tekst, veld }, { status: code })
+    : new Response(`<!doctype html><html lang="nl-BE"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Contact | QualiPhi</title><style>body{margin:0;padding:10vh 6vw;background:#00394a;color:#fdf3d3;font:18px/1.6 system-ui,sans-serif}h1{font-family:Georgia,serif;font-weight:500}a{color:inherit}</style><h1>${code === 200 ? 'Bedankt' : 'Niet verstuurd'}</h1><p>${tekst}</p><p><a href="https://qualiphi.be/">Terug naar qualiphi.be</a></p></html>`,
       { status: code, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
   if (!bekend) return antwoord(403, 'Dit formulier werkt alleen vanaf qualiphi.be.');
@@ -53,9 +52,9 @@ async function contact(request, env, bekend) {
   const email = veld('email');
   const bericht = veld('bericht');
   const onderwerp = ONDERWERPEN.includes(veld('onderwerp')) ? veld('onderwerp') : 'Iets anders';
-  if (!naam || naam.length > 100) return antwoord(400, 'Vul uw naam in.');
-  if (email.length > 200 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return antwoord(400, 'Controleer uw e-mailadres.');
-  if (!bericht || bericht.length > 5000) return antwoord(400, 'Schrijf een bericht van hoogstens 5000 tekens.');
+  if (!naam || naam.length > 100) return antwoord(400, 'Vul uw naam in.', 'naam');
+  if (email.length > 200 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return antwoord(400, 'Vul een volledig e-mailadres in, zoals naam@voorbeeld.be.', 'email');
+  if (!bericht || bericht.length > 5000) return antwoord(400, 'Schrijf een bericht van hoogstens 5000 tekens.', 'bericht');
 
   const { success } = await env.LIMIET.limit({ key: request.headers.get('cf-connecting-ip') || 'onbekend' });
   if (!success) return antwoord(429, 'U hebt net al enkele berichten verstuurd. Wacht een minuut en probeer opnieuw.');
@@ -63,7 +62,7 @@ async function contact(request, env, bekend) {
   try {
     if (!env.CONTACT_MAIL) throw new Error('CONTACT_MAIL is niet ingesteld');
     await env.EMAIL.send({
-      from: { email: `website@${env.AFZENDER_DOMEIN}`, name: 'Website Qualiphi' },
+      from: { email: `website@${env.AFZENDER_DOMEIN}`, name: 'Website QualiPhi' },
       to: env.CONTACT_MAIL,
       replyTo: email,
       subject: `${onderwerp}: bericht van ${naam}`,
@@ -71,7 +70,7 @@ async function contact(request, env, bekend) {
     });
   } catch (e) {
     console.error('Mail niet verstuurd', e?.code, e?.message);
-    return antwoord(502, 'Versturen is niet gelukt. Probeer het later opnieuw.');
+    return antwoord(502, 'Versturen is niet gelukt. Probeer het later opnieuw' + (env.CONTACT_MAIL ? ` of mail naar ${env.CONTACT_MAIL}.` : '.'));
   }
   return antwoord(200, bedankt);
 }
