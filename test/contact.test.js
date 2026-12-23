@@ -47,3 +47,7 @@ test('adres wordt doorgegeven', async () => {
   const res = await worker.fetch(new Request('https://formulier.jokken.be/adres', { headers: { origin: 'https://www.qualiphi.be' } }), { CONTACT_MAIL: 'info@example.com' });
   assert.deepEqual(await res.json(), { mail: 'info@example.com' });
 });
+test('onderwerp audit komt in de mail', async () => {
+  const { mails } = await stuur({ ...goed, onderwerp: 'Audit van het testproces' });
+  assert.match(mails[0].subject, /^Audit van het testproces/);
+});

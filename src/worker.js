@@ -1,6 +1,6 @@
 // Contactformulier van qualiphi.be. Draait op formulier.jokken.be, zodat aan het domein qualiphi.be niets hoeft te veranderen.
 // Het contactadres staat niet in de code: het komt uit de instelling CONTACT_MAIL (Cloudflare-secret).
-const ONDERWERPEN = ['Softwaretesting', 'Website of webtoepassing', 'Jokken.be', 'Iets anders'];
+const ONDERWERPEN = ['Softwaretesting', 'Audit van het testproces', 'Website of webtoepassing', 'Jokken.be', 'Iets anders'];
 const HERKOMST = ['https://qualiphi.be', 'https://www.qualiphi.be', 'http://qualiphi.be', 'http://www.qualiphi.be'];
 
 export default {
