@@ -16,7 +16,7 @@ for (const p of paginas) {
   test(naam + ': geen dubbele id, elke afbeelding heeft een beschrijving', () => {
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, ids.length);
-    for (const [img] of html.matchAll(/<img [^>]*>/g)) assert.match(img, /alt="[^"]+"/);
+    for (const [img] of html.matchAll(/<img [^>]*>/g)) assert.match(img, img.includes('/klanten/hziv') ? /alt=""/ : /alt="[^"]+"/); // bij HZIV staat de naam als tekst naast het logo
   });
 }
 test('onderwerpen in de keuzelijsten zijn gekend door het formulier', () => {
